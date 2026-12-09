@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>PCLT 일일 퇴근보고</title>
+<meta name="claude:search" content="영업팀 일일 퇴근보고 작성기. 당월 목표와 누적 실적을 넣으면 달성율과 부족분이 계산되고, 퇴근 장소·특이사항·방문 거래처 수를 적은 뒤 매출·채권·마감업무·영업활동·고유업무·팀업무·본사업무 체크리스트에서 오늘 한 일을 고르면 카카오톡에 붙일 보고문이 만들어진다. 복사 버튼 하나로 보고를 보내는 휴대폰용 일일 업무 보고 양식.">
+<style>
+:root{
+  --bg:#f1f5f9; --card:#fff; --ink:#1e293b; --mute:#64748b; --line:#e2e8f0; --soft:#f8fafc;
+  --blue:#1d4ed8; --bluebg:#eff6ff; --red:#be123c; --redbg:#fff1f2;
+  --green:#047857; --greenbg:#ecfdf5; --amber:#b45309; --amberbg:#fffbeb;
+  --navy:#1e3a8a;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#0f172a; --card:#1e293b; --ink:#e2e8f0; --mute:#94a3b8; --line:#334155; --soft:#243044;
+    --blue:#93c5fd; --bluebg:#1e3a5f; --red:#fda4af; --redbg:#4c1d2b;
+    --green:#6ee7b7; --greenbg:#12372d; --amber:#fcd34d; --amberbg:#3f3414; --navy:#2d4aa3; color-scheme: dark; }
+}
+:root[data-theme="dark"]{ --bg:#0f172a; --card:#1e293b; --ink:#e2e8f0; --mute:#94a3b8; --line:#334155; --soft:#243044;
+    --blue:#93c5fd; --bluebg:#1e3a5f; --red:#fda4af; --redbg:#4c1d2b;
+    --green:#6ee7b7; --greenbg:#12372d; --amber:#fcd34d; --amberbg:#3f3414; --navy:#2d4aa3; color-scheme: dark; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;padding-bottom:64px}
+header{background:linear-gradient(90deg,#1e3a8a,#312e81 60%,#0f172a);color:#fff;position:sticky;top:0;z-index:5}
+.wrap{max-width:640px;margin:0 auto;padding:0 14px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;padding-top:10px;padding-bottom:10px}
+header h1{font-size:15px;margin:0}
+header p{margin:0;font-size:11px;color:#cbd5e1}
+.logo{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:#f97316;font-weight:700;margin-right:10px;font-size:12px}
+.hrow{display:flex;align-items:center}
+main{max-width:640px;margin:0 auto;padding:12px 14px;display:grid;gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card h2{font-size:13px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card h2 small{font-weight:400;color:var(--mute);font-size:11px}
+.card h2 .t{display:flex;align-items:center;gap:8px}
+.num{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--navy);color:#fff;font-size:11px;font-weight:700;flex:none}
+.notice{border-radius:12px;padding:10px 12px;font-size:12px;line-height:1.6}
+.ok{background:var(--greenbg);color:var(--green);border:1px solid var(--green)}
+.warn{background:var(--amberbg);color:var(--amber);border:1px solid var(--amber)}
+.bad{background:var(--redbg);color:var(--red);border:1px solid var(--red)}
+.notice b{display:block}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+@media (max-width:480px){.grid3{grid-template-columns:1fr 1fr}}
+label.f{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.box{border:1px solid var(--line);border-radius:10px;padding:8px}
+.box.blue{background:var(--bluebg)} .box.red{background:var(--redbg)}
+input[type=text],input[type=number],input[type=date],textarea,select{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit;font-weight:700;
+  background:var(--card);color:var(--ink)}
+input[readonly]{background:transparent;border-style:dashed}
+textarea{font-weight:400;resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--blue);outline-offset:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.pair input{text-align:center;padding:9px 2px}
+select{appearance:none;-webkit-appearance:none;padding-right:34px;background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat}
+.hint{font-size:11px;color:var(--mute);margin:6px 0 0}
+
+/* 체크리스트 드롭다운 */
+.cats{display:grid;gap:8px}
+details.cat{border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+details.cat summary{list-style:none;display:flex;align-items:center;gap:10px;padding:11px 12px;cursor:pointer;font-weight:700;font-size:13.5px;background:var(--soft);user-select:none}
+details.cat summary::-webkit-details-marker{display:none}
+details.cat summary .arr{width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;flex:none;margin-right:2px}
+details.cat[open] summary .arr{transform:rotate(45deg)}
+details.cat summary .nm{flex:1}
+details.cat summary .pick{font-size:11px;font-weight:600;color:var(--mute);white-space:nowrap}
+details.cat.on summary{background:var(--bluebg)}
+details.cat.on summary .pick{color:var(--blue)}
+details.cat.on summary .arr{border-color:var(--blue)}
+.cat-body{padding:4px 12px 12px;border-top:1px solid var(--line);display:grid;gap:10px}
+.grp{display:grid;gap:6px;padding-top:8px}
+.grp .gh{font-size:11px;font-weight:700;color:var(--mute);letter-spacing:.02em}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{position:relative;display:inline-flex;align-items:center;gap:7px;padding:7px 11px 7px 9px;border:1px solid var(--line);border-radius:999px;background:var(--card);font-size:13px;cursor:pointer;user-select:none;line-height:1.3}
+.chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+.chip .bx{width:15px;height:15px;border:1.5px solid var(--mute);border-radius:4px;display:inline-grid;place-items:center;flex:none}
+.chip .bx::after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg);opacity:0}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.chip.on .bx{border-color:#fff}
+.chip.on .bx::after{opacity:1}
+.chip:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.ownbox{padding-top:8px}
+
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px}
+button.sm{padding:3px 9px;font-size:12px;border-radius:7px}
+button.primary{width:100%;background:#fde047;color:#422006;border:0;font-weight:800;font-size:15px;padding:15px}
+button.danger{color:var(--red)}
+button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+#preview{white-space:pre-wrap;font-size:12px;background:var(--bg);border-radius:8px;padding:10px;max-height:380px;overflow:auto}
+#copyModal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20;padding:16px;align-items:center;justify-content:center}
+#copyModal.show{display:flex}
+#copyModal .card{width:100%;max-width:560px}
+#copyModal textarea{height:260px;font-size:12px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;font-size:12px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+.hide{display:none!important}
+@media print{header button,.noprint{display:none!important} body{background:#fff} details.cat{break-inside:avoid}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="hrow"><span class="logo">H</span><div><h1>PCLT 일일 퇴근보고 작성기</h1><p>실적 트래킹 &amp; 업무 체크리스트</p></div></div>
+</div></header>
+
+<main>
+  <div id="storageBad" class="notice bad hide"><b>⚠ 이 브라우저에서는 저장이 안 됩니다</b>카톡 안에서 열었거나 비공개(시크릿) 모드일 수 있습니다. 크롬/사파리에서 이 링크를 열어 주세요.</div>
+  <div id="kakaoTip" class="notice warn hide"><b>카카오톡 안에서 열어 둔 상태입니다</b>카톡 내장 브라우저는 저장 내용이 지워질 수 있습니다. 우측 상단 메뉴(⋮) → <b style="display:inline">'다른 브라우저로 열기'</b> 후, 크롬/사파리에서 홈 화면에 추가해 쓰시면 가장 안정적입니다.</div>
+  <div id="saveInfo" class="notice ok"><b>💾 입력한 내용은 이 폰에만 자동 저장됩니다</b>다른 팀원 화면과 공유되지 않고, 서버로 전송되지 않습니다. 다시 열면 이름·목표·실적이 그대로 남고, 퇴근 장소·특이사항·방문 수·체크는 날짜가 바뀌면 비워집니다.</div>
+  <div id="staleWarn" class="notice warn hide"><b>⚠ 실적이 오늘 기준이 아닙니다</b><span id="staleText"></span></div>
+
+  <section class="card">
+    <h2><span class="t"><span class="num">1</span>보고 일자 · 보고자</span></h2>
+    <div class="grid2">
+      <div><label class="f" for="reportDate">보고 일자</label><input type="date" id="reportDate"></div>
+      <div><label class="f" for="reporterName">보고자 성함</label><input type="text" id="reporterName" placeholder="예: 홍길동" autocomplete="name"></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="t"><span class="num">2</span>당월 실적 현황 (수량)</span><small>단위: 본 · <span id="monthLabel"></span></small></h2>
+    <div class="grid3">
+      <div class="box"><label class="f" for="kpiTarget">당월 목표</label><input type="number" id="kpiTarget" inputmode="numeric" min="0" placeholder="목표"></div>
+      <div class="box blue"><label class="f" for="kpiCurrent">금일 누적 실적</label><input type="number" id="kpiCurrent" inputmode="numeric" min="0" placeholder="실적"></div>
+      <div class="box"><label class="f" for="kpiRate">달성율 (자동)</label><input type="text" id="kpiRate" readonly></div>
+      <div class="box red"><label class="f" for="kpiShortage">부족분 수량 (자동)</label><input type="text" id="kpiShortage" readonly></div>
+      <div class="box"><label class="f" for="kpiExpected">예상 실적</label><input type="number" id="kpiExpected" inputmode="numeric" min="0" placeholder="예상"></div>
+      <div class="box"><label class="f">예상 잔량 / 미협의</label>
+        <div class="pair"><input type="text" id="kpiRemains" readonly title="예상 실적 - 누적 실적"><input type="number" id="kpiPending" inputmode="numeric" min="0" placeholder="미협의" title="미협의 수량"></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2><span class="t"><span class="num">3</span>퇴근 장소</span></h2>
+    <input type="text" id="place" placeholder="예: 경산 ○○점 / 사무실 / 자택" autocomplete="off">
+  </section>
+
+  <section class="card">
+    <h2><span class="t"><span class="num">4</span>이슈 및 특이사항</span></h2>
+    <textarea id="reportNotes" rows="3" placeholder="특이사항 입력 (없으면 비워두셔도 됩니다)"></textarea>
+  </section>
+
+  <section class="card">
+    <h2><span class="t"><span class="num">5</span>오늘 거래처 방문 개수</span></h2>
+    <select id="visits" aria-label="방문 거래처 수"></select>
+  </section>
+
+  <section class="card">
+    <h2><span class="t"><span class="num">6</span>업무 체크리스트</span>
+      <span><button class="sm" id="openAllBtn" type="button">모두 펼치기</button> <button class="sm" id="closeAllBtn" type="button">모두 접기</button></span></h2>
+    <div class="cats" id="cats"></div>
+    <p class="hint">구분을 눌러 펼친 뒤 오늘 한 일만 고르세요. 체크한 것만 보고문에 들어갑니다.</p>
+  </section>
+
+  <section class="notice ok noprint">
+    <b>퇴근보고 보내는 순서</b>
+    ① 오늘 실적 숫자 수정 → ② 퇴근 장소·특이사항·방문 수·체크리스트 작성 → ③ 아래 노란 <b style="display:inline">[카카오톡 보고문 복사]</b> 터치 → ④ 카톡 팀장님 톡방에 붙여넣기 후 전송
+  </section>
+
+  <div class="noprint" style="display:grid;gap:8px">
+    <button class="primary" id="copyBtn" type="button">📋 카카오톡 보고문 복사</button>
+    <div class="row">
+      <button id="newDayBtn" type="button">오늘 새로 시작 (체크·비고 비우기)</button>
+      <button id="resetAllBtn" class="danger" type="button">전체 지우기</button>
+    </div>
+  </div>
+
+  <section id="previewCard" class="card"><h2>복사될 카톡 문구 <small>자동 생성 · 입력과 동시에 갱신</small></h2><div id="preview"></div></section>
+</main>
+
+<div id="copyModal"><div class="card">
+  <h2>직접 복사하기</h2>
+  <p style="margin:0 0 8px;font-size:12px;color:var(--mute)">자동 복사가 막혀 있습니다. 아래 글을 길게 눌러 '전체 선택 → 복사' 하세요.</p>
+  <textarea id="copyArea" readonly></textarea>
+  <div class="row" style="margin-top:10px"><button id="selectAllBtn" type="button">전체 선택</button><button id="closeModalBtn" type="button">닫기</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+(function(){
+  var KEY='pclt_daily_state_v3', OLDKEY='pclt_daily_state_v2';
+  var CATS=[
+    {id:'sales',name:'매출',groups:[
+      {n:'주문',items:['대리점 주문 처리','반품주문 관리','공장직송 관리']},
+      {n:'미출',items:['총 미출 점검','블럭 매출 체크','택배조치','선주문 관리']},
+      {n:'출고',items:['당일 출고 확인','익일 배송 스케줄 확인']}]},
+    {id:'credit',name:'채권',groups:[
+      {n:'입금',items:['DUE DATE 입금관리','월중 입금 관리']},
+      {n:'여신',items:['지점장여신','월중여신']},
+      {n:'담보',items:['담보교체 도래매장 품의 관리']}]},
+    {id:'closing',name:'마감업무',groups:[
+      {n:'단가확인',items:['매입 단가','반품단가']},
+      {n:'승인·정리',items:['채권잔액 확인서 승인','법인카드 사용내역 정리']}]},
+    {id:'field',name:'영업활동',groups:[
+      {n:'대리점 판매 확대',items:['방문·상담','추가 주문 협의','부족 규격 협의','NPS 관리(amT 매장)','판촉물·홍보물 관리']},
+      {n:'프로모션',items:['셀아웃 프로모션 안내·활용','셀인 프로모션 안내·활용','기타 프로모션 안내·활용']},
+      {n:'신규 개설',items:['리테일 개설 활동','HK샵 개설 활동','도매 거래처 개설 활동','양판점 개설 활동']},
+      {n:'B2B·B2C·온라인',items:['B2B 제휴 활동','B2C 고객 유치 활동','인터넷 마케팅 활동']},
+      {n:'시황·시장정보',items:['경쟁사 동향 파악','시장 가격·프로모션 정보','소비자·수요 동향']}]},
+    {id:'own',name:'고유업무',text:true,ph:'각자 담당 업무 중 오늘 처리한 내용 (예: 멤버스 사이트 상품 등록)'},
+    {id:'team',name:'팀업무',groups:[{n:'',items:['팀 요청 자료 작성','팀 회의·공유','팀 내부 협의']}]},
+    {id:'hq',name:'본사업무',groups:[{n:'',items:['본사 요청 자료 제출','품의·승인 진행','본사 공지 전달']}]}
+  ];
+  var $=function(id){return document.getElementById(id)};
+  var el={date:$('reportDate'),name:$('reporterName'),target:$('kpiTarget'),cur:$('kpiCurrent'),rate:$('kpiRate'),
+    short:$('kpiShortage'),exp:$('kpiExpected'),rem:$('kpiRemains'),pend:$('kpiPending'),notes:$('reportNotes'),
+    place:$('place'),visits:$('visits')};
+  var storageOk=true;
+
+  function pad(n){return String(n).padStart(2,'0')}
+  function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  var today=ymd(new Date()), month=today.slice(0,7);
+  var meta={checksDate:today, numbersDate:'', month:month};
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+
+  // 방문 개수 0~20
+  for(var v=0;v<=20;v++){var o=document.createElement('option'); o.value=v; o.textContent=v+'개'; el.visits.appendChild(o);}
+
+  // ---- 체크리스트 그리기
+  var catsEl=$('cats'), boxes=[], ownEl=null;
+  CATS.forEach(function(c,ci){
+    var d=document.createElement('details'); d.className='cat'; d.id='cat_'+c.id;
+    var html='<summary><span class="arr"></span><span class="nm">'+esc(c.name)+'</span><span class="pick" id="pick_'+c.id+'"></span></summary><div class="cat-body">';
+    if(c.text){
+      html+='<div class="ownbox"><input type="text" id="own_text" placeholder="'+esc(c.ph)+'" autocomplete="off"></div>';
+    } else {
+      c.groups.forEach(function(g,gi){
+        html+='<div class="grp">'+(g.n?'<div class="gh">'+esc(g.n)+'</div>':'')+'<div class="chips">';
+        g.items.forEach(function(it,ii){
+          html+='<label class="chip"><input type="checkbox" data-c="'+ci+'" data-g="'+gi+'" data-i="'+ii+'"><span class="bx"></span><span>'+esc(it)+'</span></label>';
+        });
+        html+='</div></div>';
+      });
+    }
+    html+='</div>';
+    d.innerHTML=html; catsEl.appendChild(d);
+  });
+  boxes=Array.prototype.slice.call(catsEl.querySelectorAll('input[type=checkbox]'));
+  ownEl=$('own_text');
+  function catChecks(ci){return boxes.filter(function(b){return +b.dataset.c===ci&&b.checked})}
+
+  // ---- storage
+  function load(){
+    try{
+      var raw=localStorage.getItem(KEY), s=raw?JSON.parse(raw):null;
+      if(!s){ var old=localStorage.getItem(OLDKEY); if(old){ s=JSON.parse(old); s.checks={}; s.checksDate=''; } }
+      if(!s) return;
+      el.name.value=s.name||''; el.pend.value=s.pending||''; el.cur.value=s.current||''; el.exp.value=s.expected||'';
+      el.target.value=s.target||'';
+      meta.numbersDate=s.numbersDate||''; meta.month=s.month||month;
+      if(s.month && s.month!==month){ el.target.value=''; el.cur.value=''; el.exp.value=''; el.pend.value=''; meta.numbersDate=''; meta.month=month; }
+      if(s.checksDate===today){
+        el.notes.value=s.notes||''; el.place.value=s.place||''; el.visits.value=s.visits||'0'; ownEl.value=s.own||'';
+        var ch=s.checks||{};
+        boxes.forEach(function(b){ var k=b.dataset.c+'_'+b.dataset.g+'_'+b.dataset.i; b.checked=!!ch[k]; });
+      }
+      meta.checksDate=today;
+    }catch(e){}
+  }
+  function save(){
+    if(!storageOk) return;
+    try{
+      var ch={}; boxes.forEach(function(b){ if(b.checked) ch[b.dataset.c+'_'+b.dataset.g+'_'+b.dataset.i]=1; });
+      localStorage.setItem(KEY,JSON.stringify({
+        name:el.name.value.trim(),target:el.target.value,current:el.cur.value,expected:el.exp.value,pending:el.pend.value,
+        notes:el.notes.value,place:el.place.value,visits:el.visits.value,own:ownEl.value,checks:ch,
+        checksDate:meta.checksDate,numbersDate:meta.numbersDate,month:meta.month}));
+    }catch(e){ storageOk=false; $('storageBad').classList.remove('hide'); }
+  }
+  try{ localStorage.setItem('__t','1'); localStorage.removeItem('__t'); }catch(e){ storageOk=false; }
+  if(!storageOk) $('storageBad').classList.remove('hide');
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
+  if(/KAKAOTALK/i.test(navigator.userAgent)) $('kakaoTip').classList.remove('hide');
+
+  // ---- calc
+  function num(v){var n=parseFloat(v); return isFinite(n)&&n>0?n:0}
+  function fmt(n){return Number(n).toLocaleString('ko-KR')}
+  function calc(){
+    var t=num(el.target.value), c=num(el.cur.value), e=num(el.exp.value);
+    el.rate.value=t>0?(c/t*100).toFixed(1)+'%':'-';
+    el.short.value=t>0?fmt(Math.max(0,Math.round(t-c))):'-';
+    el.rem.value=e>0?fmt(Math.max(0,Math.round(e-c))):'-';
+    CATS.forEach(function(c,ci){
+      var d=$('cat_'+c.id), p=$('pick_'+c.id), n;
+      if(c.text){ n=ownEl.value.trim()?1:0; p.textContent=n?'작성됨':''; }
+      else { n=catChecks(ci).length; p.textContent=n?n+'개 선택':''; }
+      d.classList.toggle('on',n>0);
+    });
+    boxes.forEach(function(b){ b.parentNode.classList.toggle('on',b.checked); });
+    var stale=!meta.numbersDate || meta.numbersDate!==today;
+    var any=el.cur.value!==''||el.target.value!=='';
+    $('staleWarn').classList.toggle('hide',!(stale&&any));
+    $('staleText').textContent=meta.numbersDate
+      ? ' 실적 마지막 수정일: '+meta.numbersDate.slice(5).replace('-','/')+'. 오늘 숫자로 고쳤는지 확인하세요.'
+      : ' 오늘 실적을 입력하세요.';
+    $('monthLabel').textContent=month.slice(5)+'월';
+    el.date.value=el.date.value||today;
+  }
+  function message(){
+    var notes=el.notes.value.trim(), place=el.place.value.trim(), own=ownEl.value.trim();
+    var m='[PCLT 일일 퇴근보고]\n■ 일자: '+(el.date.value||today)+'\n■ 보고자: '+(el.name.value.trim()||'(본인 성함)')+'\n\n';
+    m+='📊 [당월 실적 현황]\n• 당월목표: '+fmt(num(el.target.value))+'본\n• 당월실적: '+fmt(num(el.cur.value))+'본 (달성율: '+el.rate.value+')\n';
+    m+='• 부족분수량: '+el.short.value+'본\n• 예상실적: '+fmt(num(el.exp.value))+'본 (잔량: '+el.rem.value+'본)\n• 미협의수량: '+fmt(num(el.pend.value))+'본\n\n';
+    m+='🏁 퇴근 장소: '+(place||'(미입력)')+'\n';
+    m+='📝 이슈 및 특이사항: '+(notes||'특이사항 없음')+'\n';
+    m+='🚗 방문 거래처: '+(el.visits.value||0)+'개\n\n';
+    var lines=[];
+    CATS.forEach(function(c,ci){
+      if(c.text){ if(own) lines.push('■ '+c.name+'\n  - '+own); return; }
+      var parts=[];
+      c.groups.forEach(function(g,gi){
+        var sel=g.items.filter(function(_,ii){ return boxes.some(function(b){return +b.dataset.c===ci&&+b.dataset.g===gi&&+b.dataset.i===ii&&b.checked}); });
+        if(sel.length) parts.push('  - '+(g.n?g.n+': ':'')+sel.join(', '));
+      });
+      if(parts.length) lines.push('■ '+c.name+'\n'+parts.join('\n'));
+    });
+    m+='✅ [업무 체크리스트]\n'+(lines.length?lines.join('\n'):'- 체크한 항목 없음')+'\n\n이상 금일 업무 보고를 마칩니다. 감사합니다.';
+    return m;
+  }
+  function refresh(){ calc(); $('preview').textContent=message(); }
+  function onChange(){ refresh(); save(); }
+
+  [el.target,el.cur,el.exp].forEach(function(i){ i.addEventListener('input',function(){
+    if(i.value!=='' && parseFloat(i.value)<0) i.value='';
+    meta.numbersDate=today; onChange(); }); });
+  [el.pend,el.name,el.notes,el.date,el.place,ownEl].forEach(function(i){ i.addEventListener('input',onChange); });
+  el.visits.addEventListener('change',onChange);
+  catsEl.addEventListener('change',function(e){ if(e.target.type==='checkbox') onChange(); });
+
+  var tt; function toast(t){var e=$('toast'); e.textContent=t; e.classList.add('show'); clearTimeout(tt); tt=setTimeout(function(){e.classList.remove('show')},2600)}
+
+  // 두 번 눌러 확인 (카톡·앱 안 브라우저에서 confirm 창이 안 뜨는 경우 대비)
+  function armed(btn,label,fn){
+    btn.addEventListener('click',function(){
+      if(btn.dataset.arm){ delete btn.dataset.arm; btn.classList.remove('arm'); btn.textContent=label; fn(); return; }
+      btn.dataset.arm='1'; btn.classList.add('arm'); btn.textContent='한 번 더 누르면 실행';
+      setTimeout(function(){ delete btn.dataset.arm; btn.classList.remove('arm'); btn.textContent=label; },3500);
+    });
+  }
+  function clearDay(){ boxes.forEach(function(b){b.checked=false}); el.notes.value=''; el.place.value=''; el.visits.value='0'; ownEl.value=''; }
+  armed($('newDayBtn'),'오늘 새로 시작 (체크·비고 비우기)',function(){ clearDay(); onChange(); toast('오늘 새로 시작합니다. 이름·목표·실적은 그대로 둡니다.'); });
+  armed($('resetAllBtn'),'전체 지우기',function(){
+    [el.name,el.target,el.cur,el.exp,el.pend].forEach(function(i){i.value=''}); clearDay(); meta.numbersDate=''; onChange(); toast('전체 지웠습니다.');
+  });
+  $('openAllBtn').onclick=function(){ catsEl.querySelectorAll('details').forEach(function(d){d.open=true}); };
+  $('closeAllBtn').onclick=function(){ catsEl.querySelectorAll('details').forEach(function(d){d.open=false}); };
+
+  function showModal(text){ $('copyArea').value=text; $('copyModal').classList.add('show'); $('copyArea').focus(); $('copyArea').select(); }
+  $('closeModalBtn').onclick=function(){ $('copyModal').classList.remove('show'); };
+  $('selectAllBtn').onclick=function(){ var a=$('copyArea'); a.focus(); a.select(); a.setSelectionRange(0,a.value.length); };
+
+  $('copyBtn').onclick=function(){
+    if(meta.numbersDate!==today && el.cur.value!==''){ toast('실적을 오늘 기준으로 고치지 않았습니다. 숫자 확인 후 다시 눌러 주세요.'); meta.numbersDate=today; save(); return; }
+    var text=message(), done=false;
+    function fallback(){
+      try{
+        var ta=document.createElement('textarea'); ta.value=text; ta.style.cssText='position:fixed;opacity:0;top:0';
+        document.body.appendChild(ta); ta.focus(); ta.select(); ta.setSelectionRange(0,text.length);
+        done=document.execCommand('copy'); document.body.removeChild(ta);
+      }catch(e){ done=false; }
+      if(done) toast('복사 완료! 카톡 팀장님 톡방에 붙여넣기 하세요.'); else showModal(text);
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){ toast('복사 완료! 카톡 팀장님 톡방에 붙여넣기 하세요.'); },fallback);
+    } else fallback();
+  };
+
+  load(); refresh(); save();
+})();
+</script>
+</body>
+</html>
