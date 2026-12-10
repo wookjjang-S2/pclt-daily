@@ -83,7 +83,7 @@ details.cat.on summary .arr{border-color:var(--blue)}
 .chip.on .bx{border-color:#fff}
 .chip.on .bx::after{opacity:1}
 .chip:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
-.ownbox{padding-top:8px}
+.grp input[type=text]{font-weight:400}
 
 button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px}
 button.sm{padding:3px 9px;font-size:12px;border-radius:7px}
@@ -184,27 +184,28 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
 <script>
 (function(){
   var KEY='pclt_daily_state_v3', OLDKEY='pclt_daily_state_v2';
+  // groups: 중분류와 선택 품목 / text: 그 구분의 자유 입력칸 이름 (groups가 없으면 입력칸만)
   var CATS=[
     {id:'sales',name:'매출',groups:[
-      {n:'주문',items:['대리점 주문 처리','반품주문 관리','공장직송 관리']},
-      {n:'미출',items:['총 미출 점검','블럭 매출 체크','택배조치','선주문 관리']},
-      {n:'출고',items:['당일 출고 확인','익일 배송 스케줄 확인']}]},
+      {n:'주문',items:['반품주문 관리']},
+      {n:'미출',items:['총 미출 점검','택배조치']},
+      {n:'출고',items:['당일 출고 확인','익일 배송 스케줄 확인']}],text:'기타',ph:'그 밖의 매출 관련 업무'},
     {id:'credit',name:'채권',groups:[
       {n:'입금',items:['DUE DATE 입금관리','월중 입금 관리']},
-      {n:'여신',items:['지점장여신','월중여신']},
-      {n:'담보',items:['담보교체 도래매장 품의 관리']}]},
+      {n:'여신',items:['여신관리']},
+      {n:'담보',items:['담보교체']}],text:'기타',ph:'그 밖의 채권 관련 업무'},
     {id:'closing',name:'마감업무',groups:[
       {n:'단가확인',items:['매입 단가','반품단가']},
-      {n:'승인·정리',items:['채권잔액 확인서 승인','법인카드 사용내역 정리']}]},
+      {n:'승인·정리',items:['채권잔액 확인서 승인']}],text:'기타',ph:'그 밖의 마감 업무'},
     {id:'field',name:'영업활동',groups:[
-      {n:'대리점 판매 확대',items:['방문·상담','추가 주문 협의','부족 규격 협의','NPS 관리(amT 매장)','판촉물·홍보물 관리']},
+      {n:'대리점관리',items:['방문·상담','추가 주문 협의','매입/매출 점검','NPS 관리(amT 매장)','판촉물·홍보물 관리']},
       {n:'프로모션',items:['셀아웃 프로모션 안내·활용','셀인 프로모션 안내·활용','기타 프로모션 안내·활용']},
-      {n:'신규 개설',items:['리테일 개설 활동','HK샵 개설 활동','도매 거래처 개설 활동','양판점 개설 활동']},
-      {n:'B2B·B2C·온라인',items:['B2B 제휴 활동','B2C 고객 유치 활동','인터넷 마케팅 활동']},
-      {n:'시황·시장정보',items:['경쟁사 동향 파악','시장 가격·프로모션 정보','소비자·수요 동향']}]},
-    {id:'own',name:'고유업무',text:true,ph:'각자 담당 업무 중 오늘 처리한 내용 (예: 멤버스 사이트 상품 등록)'},
-    {id:'team',name:'팀업무',groups:[{n:'',items:['팀 요청 자료 작성','팀 회의·공유','팀 내부 협의']}]},
-    {id:'hq',name:'본사업무',groups:[{n:'',items:['본사 요청 자료 제출','품의·승인 진행','본사 공지 전달']}]}
+      {n:'신규 개설',items:['리테일 개설 활동','HK샵 개설 활동']},
+      {n:'B2B·B2C·온라인',items:['B2B 제휴 활동','B2C 고객 유치 활동','인터넷 마케팅 활동']}],text:'기타',ph:'그 밖의 영업 활동'},
+    {id:'own',name:'고유업무',text:'내용',ph:'각자 담당 업무 중 오늘 처리한 내용 (예: 멤버스 사이트 상품 등록)'},
+    {id:'team',name:'팀업무',groups:[
+      {n:'시황·시장정보',items:['시황&시장정보 송부 (매주 금요일)']}],text:'기타',ph:'그 밖의 팀 업무'},
+    {id:'hq',name:'본사업무',text:'내용',ph:'본사 요청 자료, 품의 등 오늘 처리한 내용'}
   ];
   var $=function(id){return document.getElementById(id)};
   var el={date:$('reportDate'),name:$('reporterName'),target:$('kpiTarget'),cur:$('kpiCurrent'),rate:$('kpiRate'),
@@ -222,27 +223,28 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
   for(var v=0;v<=20;v++){var o=document.createElement('option'); o.value=v; o.textContent=v+'개'; el.visits.appendChild(o);}
 
   // ---- 체크리스트 그리기
-  var catsEl=$('cats'), boxes=[], ownEl=null;
-  CATS.forEach(function(c,ci){
+  var catsEl=$('cats'), boxes=[], texts={};
+  CATS.forEach(function(c){
     var d=document.createElement('details'); d.className='cat'; d.id='cat_'+c.id;
     var html='<summary><span class="arr"></span><span class="nm">'+esc(c.name)+'</span><span class="pick" id="pick_'+c.id+'"></span></summary><div class="cat-body">';
-    if(c.text){
-      html+='<div class="ownbox"><input type="text" id="own_text" placeholder="'+esc(c.ph)+'" autocomplete="off"></div>';
-    } else {
-      c.groups.forEach(function(g,gi){
-        html+='<div class="grp">'+(g.n?'<div class="gh">'+esc(g.n)+'</div>':'')+'<div class="chips">';
-        g.items.forEach(function(it,ii){
-          html+='<label class="chip"><input type="checkbox" data-c="'+ci+'" data-g="'+gi+'" data-i="'+ii+'"><span class="bx"></span><span>'+esc(it)+'</span></label>';
-        });
-        html+='</div></div>';
+    (c.groups||[]).forEach(function(g){
+      html+='<div class="grp">'+(g.n?'<div class="gh">'+esc(g.n)+'</div>':'')+'<div class="chips">';
+      g.items.forEach(function(it){
+        html+='<label class="chip"><input type="checkbox" data-c="'+c.id+'" data-g="'+esc(g.n)+'" data-i="'+esc(it)+'"><span class="bx"></span><span>'+esc(it)+'</span></label>';
       });
+      html+='</div></div>';
+    });
+    if(c.text){
+      html+='<div class="grp"><div class="gh">'+esc(c.text)+'</div><input type="text" id="txt_'+c.id+'" placeholder="'+esc(c.ph||'')+'" autocomplete="off"></div>';
     }
     html+='</div>';
     d.innerHTML=html; catsEl.appendChild(d);
+    if(c.text) texts[c.id]=$('txt_'+c.id);
   });
   boxes=Array.prototype.slice.call(catsEl.querySelectorAll('input[type=checkbox]'));
-  ownEl=$('own_text');
-  function catChecks(ci){return boxes.filter(function(b){return +b.dataset.c===ci&&b.checked})}
+  function ckey(b){return b.dataset.c+'|'+b.dataset.g+'|'+b.dataset.i}
+  function catChecks(id){return boxes.filter(function(b){return b.dataset.c===id&&b.checked})}
+  function catText(id){return texts[id]?texts[id].value.trim():''}
 
   // ---- storage
   function load(){
@@ -255,9 +257,10 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
       meta.numbersDate=s.numbersDate||''; meta.month=s.month||month;
       if(s.month && s.month!==month){ el.target.value=''; el.cur.value=''; el.exp.value=''; el.pend.value=''; meta.numbersDate=''; meta.month=month; }
       if(s.checksDate===today){
-        el.notes.value=s.notes||''; el.place.value=s.place||''; el.visits.value=s.visits||'0'; ownEl.value=s.own||'';
-        var ch=s.checks||{};
-        boxes.forEach(function(b){ var k=b.dataset.c+'_'+b.dataset.g+'_'+b.dataset.i; b.checked=!!ch[k]; });
+        el.notes.value=s.notes||''; el.place.value=s.place||''; el.visits.value=s.visits||'0';
+        var ch=s.checks||{}, tx=s.texts||{};
+        boxes.forEach(function(b){ b.checked=!!ch[ckey(b)]; });
+        Object.keys(texts).forEach(function(id){ texts[id].value=tx[id]||''; });
       }
       meta.checksDate=today;
     }catch(e){}
@@ -265,10 +268,11 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
   function save(){
     if(!storageOk) return;
     try{
-      var ch={}; boxes.forEach(function(b){ if(b.checked) ch[b.dataset.c+'_'+b.dataset.g+'_'+b.dataset.i]=1; });
+      var ch={}, tx={}; boxes.forEach(function(b){ if(b.checked) ch[ckey(b)]=1; });
+      Object.keys(texts).forEach(function(id){ tx[id]=texts[id].value; });
       localStorage.setItem(KEY,JSON.stringify({
         name:el.name.value.trim(),target:el.target.value,current:el.cur.value,expected:el.exp.value,pending:el.pend.value,
-        notes:el.notes.value,place:el.place.value,visits:el.visits.value,own:ownEl.value,checks:ch,
+        notes:el.notes.value,place:el.place.value,visits:el.visits.value,texts:tx,checks:ch,
         checksDate:meta.checksDate,numbersDate:meta.numbersDate,month:meta.month}));
     }catch(e){ storageOk=false; $('storageBad').classList.remove('hide'); }
   }
@@ -285,11 +289,10 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
     el.rate.value=t>0?(c/t*100).toFixed(1)+'%':'-';
     el.short.value=t>0?fmt(Math.max(0,Math.round(t-c))):'-';
     el.rem.value=e>0?fmt(Math.max(0,Math.round(e-c))):'-';
-    CATS.forEach(function(c,ci){
-      var d=$('cat_'+c.id), p=$('pick_'+c.id), n;
-      if(c.text){ n=ownEl.value.trim()?1:0; p.textContent=n?'작성됨':''; }
-      else { n=catChecks(ci).length; p.textContent=n?n+'개 선택':''; }
-      d.classList.toggle('on',n>0);
+    CATS.forEach(function(c){
+      var d=$('cat_'+c.id), p=$('pick_'+c.id), n=catChecks(c.id).length, t=catText(c.id)?1:0;
+      p.textContent=n?(n+'개 선택'+(t?' · 기타':'')):(t?'작성됨':'');
+      d.classList.toggle('on',n+t>0);
     });
     boxes.forEach(function(b){ b.parentNode.classList.toggle('on',b.checked); });
     var stale=!meta.numbersDate || meta.numbersDate!==today;
@@ -302,7 +305,7 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
     el.date.value=el.date.value||today;
   }
   function message(){
-    var notes=el.notes.value.trim(), place=el.place.value.trim(), own=ownEl.value.trim();
+    var notes=el.notes.value.trim(), place=el.place.value.trim();
     var m='[PCLT 일일 퇴근보고]\n■ 일자: '+(el.date.value||today)+'\n■ 보고자: '+(el.name.value.trim()||'(본인 성함)')+'\n\n';
     m+='📊 [당월 실적 현황]\n• 당월목표: '+fmt(num(el.target.value))+'본\n• 당월실적: '+fmt(num(el.cur.value))+'본 (달성율: '+el.rate.value+')\n';
     m+='• 부족분수량: '+el.short.value+'본\n• 예상실적: '+fmt(num(el.exp.value))+'본 (잔량: '+el.rem.value+'본)\n• 미협의수량: '+fmt(num(el.pend.value))+'본\n\n';
@@ -310,13 +313,14 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
     m+='📝 이슈 및 특이사항: '+(notes||'특이사항 없음')+'\n';
     m+='🚗 방문 거래처: '+(el.visits.value||0)+'개\n\n';
     var lines=[];
-    CATS.forEach(function(c,ci){
-      if(c.text){ if(own) lines.push('■ '+c.name+'\n  - '+own); return; }
+    CATS.forEach(function(c){
       var parts=[];
-      c.groups.forEach(function(g,gi){
-        var sel=g.items.filter(function(_,ii){ return boxes.some(function(b){return +b.dataset.c===ci&&+b.dataset.g===gi&&+b.dataset.i===ii&&b.checked}); });
+      (c.groups||[]).forEach(function(g){
+        var sel=g.items.filter(function(it){ return boxes.some(function(b){return b.dataset.c===c.id&&b.dataset.g===g.n&&b.dataset.i===it&&b.checked}); });
         if(sel.length) parts.push('  - '+(g.n?g.n+': ':'')+sel.join(', '));
       });
+      var t=catText(c.id);
+      if(t) parts.push('  - '+(c.groups?c.text+': ':'')+t);
       if(parts.length) lines.push('■ '+c.name+'\n'+parts.join('\n'));
     });
     m+='✅ [업무 체크리스트]\n'+(lines.length?lines.join('\n'):'- 체크한 항목 없음')+'\n\n이상 금일 업무 보고를 마칩니다. 감사합니다.';
@@ -328,7 +332,8 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
   [el.target,el.cur,el.exp].forEach(function(i){ i.addEventListener('input',function(){
     if(i.value!=='' && parseFloat(i.value)<0) i.value='';
     meta.numbersDate=today; onChange(); }); });
-  [el.pend,el.name,el.notes,el.date,el.place,ownEl].forEach(function(i){ i.addEventListener('input',onChange); });
+  [el.pend,el.name,el.notes,el.date,el.place].forEach(function(i){ i.addEventListener('input',onChange); });
+  Object.keys(texts).forEach(function(id){ texts[id].addEventListener('input',onChange); });
   el.visits.addEventListener('change',onChange);
   catsEl.addEventListener('change',function(e){ if(e.target.type==='checkbox') onChange(); });
 
@@ -342,7 +347,7 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
       setTimeout(function(){ delete btn.dataset.arm; btn.classList.remove('arm'); btn.textContent=label; },3500);
     });
   }
-  function clearDay(){ boxes.forEach(function(b){b.checked=false}); el.notes.value=''; el.place.value=''; el.visits.value='0'; ownEl.value=''; }
+  function clearDay(){ boxes.forEach(function(b){b.checked=false}); el.notes.value=''; el.place.value=''; el.visits.value='0'; Object.keys(texts).forEach(function(id){ texts[id].value=''; }); }
   armed($('newDayBtn'),'오늘 새로 시작 (체크·비고 비우기)',function(){ clearDay(); onChange(); toast('오늘 새로 시작합니다. 이름·목표·실적은 그대로 둡니다.'); });
   armed($('resetAllBtn'),'전체 지우기',function(){
     [el.name,el.target,el.cur,el.exp,el.pend].forEach(function(i){i.value=''}); clearDay(); meta.numbersDate=''; onChange(); toast('전체 지웠습니다.');
