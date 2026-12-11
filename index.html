@@ -84,6 +84,16 @@ details.cat.on summary .arr{border-color:var(--blue)}
 .chip.on .bx::after{opacity:1}
 .chip:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
 .grp input[type=text]{font-weight:400}
+.num.wide{width:auto;padding:0 6px}
+
+/* 일정계획 */
+.sched{border:1px solid var(--line);border-radius:10px;padding:10px;display:grid;gap:8px;margin-bottom:8px;background:var(--soft)}
+.sched .types{display:flex;flex-wrap:wrap;gap:7px}
+.sched input[type=text]{font-weight:400}
+.sched input.bad{border-color:var(--red);background:var(--redbg)}
+.sched .srow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.sched .err{font-size:11px;color:var(--red)}
+.sched .del{color:var(--mute)}
 
 button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 12px}
 button.sm{padding:3px 9px;font-size:12px;border-radius:7px}
@@ -111,7 +121,7 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
 <main>
   <div id="storageBad" class="notice bad hide"><b>⚠ 이 브라우저에서는 저장이 안 됩니다</b>카톡 안에서 열었거나 비공개(시크릿) 모드일 수 있습니다. 크롬/사파리에서 이 링크를 열어 주세요.</div>
   <div id="kakaoTip" class="notice warn hide"><b>카카오톡 안에서 열어 둔 상태입니다</b>카톡 내장 브라우저는 저장 내용이 지워질 수 있습니다. 우측 상단 메뉴(⋮) → <b style="display:inline">'다른 브라우저로 열기'</b> 후, 크롬/사파리에서 홈 화면에 추가해 쓰시면 가장 안정적입니다.</div>
-  <div id="saveInfo" class="notice ok"><b>💾 입력한 내용은 이 폰에만 자동 저장됩니다</b>다른 팀원 화면과 공유되지 않고, 서버로 전송되지 않습니다. 다시 열면 이름·목표·실적이 그대로 남고, 퇴근 장소·특이사항·방문 수·체크는 날짜가 바뀌면 비워집니다.</div>
+  <div id="saveInfo" class="notice ok"><b>💾 입력한 내용은 이 폰에만 자동 저장됩니다</b>다른 팀원 화면과 공유되지 않고, 서버로 전송되지 않습니다. 다시 열면 이름·목표·실적이 그대로 남고, 퇴근 장소·특이사항·방문 수·체크는 날짜가 바뀌면 비워집니다. 일정계획은 종료 날짜가 지나면 사라집니다.</div>
   <div id="staleWarn" class="notice warn hide"><b>⚠ 실적이 오늘 기준이 아닙니다</b><span id="staleText"></span></div>
 
   <section class="card">
@@ -138,6 +148,12 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
   <section class="card">
     <h2><span class="t"><span class="num">3</span>퇴근 장소</span></h2>
     <input type="text" id="place" placeholder="예: 경산 ○○점 / 사무실 / 자택" autocomplete="off">
+  </section>
+
+  <section class="card">
+    <h2><span class="t"><span class="num wide">3-1</span>일정계획</span><button class="sm" id="addSchedBtn" type="button">+ 일정 추가</button></h2>
+    <div id="scheds"></div>
+    <p class="hint">연차·출장·교육 등 예정된 일정을 적어 두면 종료 날짜까지 매일 보고문에 들어갑니다. 없으면 비워 두세요.</p>
   </section>
 
   <section class="card">
@@ -221,6 +237,80 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
 
   // 방문 개수 0~20
   for(var v=0;v<=20;v++){var o=document.createElement('option'); o.value=v; o.textContent=v+'개'; el.visits.appendChild(o);}
+
+  // ---- 일정계획 (종료 날짜가 지날 때까지 유지)
+  var SKEY='pclt_daily_sched_v1', TYPES=['연차','오전반차','오후반차','출장','교육','기타'];
+  var scheds=[], schedEl=$('scheds');
+  function blankSched(){return {type:'',other:'',start:'',end:'',memo:''}}
+  function isHalf(t){return t==='오전반차'||t==='오후반차'}
+  function schedValid(s){ return !!(s.type && s.start && (s.start.length===10) && (!s.end || s.end>=s.start)); }
+  function schedLabel(s){ return s.type==='기타'?('기타'+(s.other.trim()?'('+s.other.trim()+')':'')):s.type; }
+  function kdate(ymdStr){ var p=ymdStr.split('-'); var d=new Date(+p[0],+p[1]-1,+p[2]); return p[1]+'/'+p[2]+'('+['일','월','화','수','목','금','토'][d.getDay()]+')'; }
+  function dayCount(a,b){ var pa=a.split('-'),pb=b.split('-'); return Math.round((new Date(+pb[0],+pb[1]-1,+pb[2])-new Date(+pa[0],+pa[1]-1,+pa[2]))/86400000)+1; }
+  function renderScheds(){
+    if(!scheds.length) scheds.push(blankSched());
+    schedEl.innerHTML='';
+    scheds.forEach(function(s,i){
+      var d=document.createElement('div'); d.className='sched'; d.dataset.i=i;
+      var chips=TYPES.map(function(t){ return '<label class="chip'+(s.type===t?' on':'')+'"><input type="radio" name="st_'+i+'" value="'+t+'"'+(s.type===t?' checked':'')+'><span class="bx"></span><span>'+t+'</span></label>'; }).join('');
+      d.innerHTML='<div class="types">'+chips+'</div>'+
+        '<input type="text" class="s-other'+(s.type==='기타'?'':' hide')+'" placeholder="기타 내용 (예: 병원 진료, 외근)" value="'+esc(s.other)+'" autocomplete="off">'+
+        '<div class="grid2"><div><label class="f">시작 날짜</label><input type="date" class="s-start" value="'+esc(s.start)+'"></div>'+
+        '<div><label class="f">종료 날짜</label><input type="date" class="s-end" value="'+esc(s.end)+'"'+(isHalf(s.type)?' disabled':'')+'></div></div>'+
+        '<input type="text" class="s-memo" placeholder="내용 (선택) 예: 서울 본사 / 신제품 교육" value="'+esc(s.memo)+'" autocomplete="off">'+
+        '<div class="srow"><span class="err"></span><button type="button" class="sm del">삭제</button></div>';
+      schedEl.appendChild(d);
+    });
+    checkScheds();
+  }
+  function checkScheds(){
+    schedEl.querySelectorAll('.sched').forEach(function(d){
+      var s=scheds[+d.dataset.i], endI=d.querySelector('.s-end'), err=d.querySelector('.err'), bad=s.start&&s.end&&s.end<s.start;
+      endI.classList.toggle('bad',!!bad);
+      err.textContent=bad?'종료 날짜가 시작 날짜보다 앞섭니다.':(s.type&&!s.start?'시작 날짜를 골라 주세요.':'');
+    });
+  }
+  schedEl.addEventListener('change',function(e){
+    var d=e.target.closest('.sched'); if(!d) return; var s=scheds[+d.dataset.i];
+    if(e.target.type==='radio'){
+      s.type=e.target.value;
+      d.querySelectorAll('.chip').forEach(function(c){ c.classList.toggle('on',c.querySelector('input').checked); });
+      d.querySelector('.s-other').classList.toggle('hide',s.type!=='기타');
+      var endI=d.querySelector('.s-end'); endI.disabled=isHalf(s.type); if(isHalf(s.type)){ s.end=s.start; endI.value=s.start; }
+    } else if(e.target.classList.contains('s-start')){
+      s.start=e.target.value;
+      var endI2=d.querySelector('.s-end'); if(!s.end || s.end<s.start || isHalf(s.type)){ s.end=s.start; endI2.value=s.start; }
+    } else if(e.target.classList.contains('s-end')){ s.end=e.target.value; }
+    checkScheds(); onChange();
+  });
+  schedEl.addEventListener('input',function(e){
+    var d=e.target.closest('.sched'); if(!d) return; var s=scheds[+d.dataset.i];
+    if(e.target.classList.contains('s-other')) s.other=e.target.value;
+    else if(e.target.classList.contains('s-memo')) s.memo=e.target.value;
+    else return;
+    onChange();
+  });
+  schedEl.addEventListener('click',function(e){
+    if(!e.target.classList.contains('del')) return;
+    var d=e.target.closest('.sched'); scheds.splice(+d.dataset.i,1); renderScheds(); onChange();
+  });
+  $('addSchedBtn').onclick=function(){ scheds.push(blankSched()); renderScheds(); var last=schedEl.lastElementChild; if(last) last.scrollIntoView({behavior:'smooth',block:'nearest'}); };
+  function loadSched(){
+    try{ var raw=localStorage.getItem(SKEY); var arr=raw?JSON.parse(raw):[]; if(!Array.isArray(arr)) arr=[];
+      scheds=arr.filter(function(s){ var last=s.end||s.start; return !(last && last<today); }); }catch(e){ scheds=[]; }
+    renderScheds();
+  }
+  function saveSched(){
+    if(!storageOk) return;
+    try{ localStorage.setItem(SKEY,JSON.stringify(scheds.filter(function(s){return s.type||s.start||s.memo||s.other}))); }catch(e){}
+  }
+  function schedLines(){
+    return scheds.filter(schedValid).map(function(s){
+      var end=s.end||s.start, when=kdate(s.start);
+      if(end!==s.start) when+=' ~ '+kdate(end)+', '+dayCount(s.start,end)+'일';
+      return '  - '+schedLabel(s)+': '+when+(s.memo.trim()?', '+s.memo.trim():'');
+    });
+  }
 
   // ---- 체크리스트 그리기
   var catsEl=$('cats'), boxes=[], texts={};
@@ -310,6 +400,7 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
     m+='📊 [당월 실적 현황]\n• 당월목표: '+fmt(num(el.target.value))+'본\n• 당월실적: '+fmt(num(el.cur.value))+'본 (달성율: '+el.rate.value+')\n';
     m+='• 부족분수량: '+el.short.value+'본\n• 예상실적: '+fmt(num(el.exp.value))+'본 (잔량: '+el.rem.value+'본)\n• 미협의수량: '+fmt(num(el.pend.value))+'본\n\n';
     m+='🏁 퇴근 장소: '+(place||'(미입력)')+'\n';
+    var sl=schedLines(); if(sl.length) m+='🗓 일정계획\n'+sl.join('\n')+'\n';
     m+='📝 이슈 및 특이사항: '+(notes||'특이사항 없음')+'\n';
     m+='🚗 방문 거래처: '+(el.visits.value||0)+'개\n\n';
     var lines=[];
@@ -327,7 +418,7 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
     return m;
   }
   function refresh(){ calc(); $('preview').textContent=message(); }
-  function onChange(){ refresh(); save(); }
+  function onChange(){ refresh(); save(); saveSched(); }
 
   [el.target,el.cur,el.exp].forEach(function(i){ i.addEventListener('input',function(){
     if(i.value!=='' && parseFloat(i.value)<0) i.value='';
@@ -350,7 +441,7 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
   function clearDay(){ boxes.forEach(function(b){b.checked=false}); el.notes.value=''; el.place.value=''; el.visits.value='0'; Object.keys(texts).forEach(function(id){ texts[id].value=''; }); }
   armed($('newDayBtn'),'오늘 새로 시작 (체크·비고 비우기)',function(){ clearDay(); onChange(); toast('오늘 새로 시작합니다. 이름·목표·실적은 그대로 둡니다.'); });
   armed($('resetAllBtn'),'전체 지우기',function(){
-    [el.name,el.target,el.cur,el.exp,el.pend].forEach(function(i){i.value=''}); clearDay(); meta.numbersDate=''; onChange(); toast('전체 지웠습니다.');
+    [el.name,el.target,el.cur,el.exp,el.pend].forEach(function(i){i.value=''}); clearDay(); scheds=[]; renderScheds(); meta.numbersDate=''; onChange(); toast('전체 지웠습니다.');
   });
   $('openAllBtn').onclick=function(){ catsEl.querySelectorAll('details').forEach(function(d){d.open=true}); };
   $('closeAllBtn').onclick=function(){ catsEl.querySelectorAll('details').forEach(function(d){d.open=false}); };
@@ -375,7 +466,7 @@ button.arm{background:var(--redbg);color:var(--red);border-color:var(--red)}
     } else fallback();
   };
 
-  load(); refresh(); save();
+  load(); loadSched(); refresh(); save();
 })();
 </script>
 </body>
